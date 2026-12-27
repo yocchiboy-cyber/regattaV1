@@ -2608,6 +2608,15 @@ const Regatta = (() => {
   // Treat sub-nanosecond drift from repeated frame steps as zero.
   const yoshaLeft=r=>Math.max(0,Math.round(((r.strategy?.yoshaUntil??0)-r.t)*1e9)/1e9);
   const yosha=r=>yoshaLeft(r)>0;
+  // Lock the deadline at activation. A fixed target pace avoids shortening
+  // the window just because the checkpoint boost is already accelerating us.
+  function sprintSeconds(r){
+    if(!r.strategy)return 12;
+    const left=1000-r.me.distance;
+    // After the last crossing less of the ten-second boost remains.
+    const allowance=Math.min(5,Math.max(0,250-left)/20);
+    return Math.max(12,Math.round(left/9+allowance));
+  }
   function voice(r,i) {
     if(r.mode!=='cox'||r.finished||!Number.isInteger(i)||!VOICES[i])return false;
     if(i===KICK_CALL)return kick(r);
@@ -2616,7 +2625,7 @@ const Regatta = (() => {
     queueReply(r,i);
     if(i===3) {
       r.superAt=r.me.distance;
-      r.superTime=12;
+      r.superTime=sprintSeconds(r);
       r.energy=r.energy.map(v=>Math.max(0,v-9));
       r.avg=mean(r.energy);
       r.morale=r.morale.map(v=>Math.min(100,v+10));
@@ -2642,7 +2651,7 @@ const Regatta = (() => {
     spirit(r);
     steering(r,r.kick>0||r.superTime>0);
     speak(r.me,VOICES[i],r.t,true);
-    if(i===3)effect(r,'super',VOICES[i],r.strategy?'ローアウト寸前モード　12秒でゴールへ！':'特別な号令　12秒間フルパワー！',5.2);
+    if(i===3)effect(r,'super',VOICES[i],r.strategy?'ローアウト寸前モード　'+r.superTime+'秒でゴールへ！':'特別な号令　12秒間フルパワー！',5.2);
     else note(r,'order',VOICES[i]);
     return true;
   }
@@ -2862,6 +2871,7 @@ const Regatta = (() => {
     const zonePower = (.29 + mean(r.spirit) * .0065) * Math.min(1, r.zone / dt);
     const superPower=(.84+r.power*.003)*Math.min(1,r.superTime/dt);
     r.superTime=Math.max(0,r.superTime-dt);
+    if(r.strategy&&r.superTime<1e-9)r.superTime=0;
     r.zone = Math.max(0, r.zone - dt);
     if (r.kick > 0) {
       r.kick = Math.max(0, r.kick - dt * p / 60);
@@ -2872,7 +2882,7 @@ const Regatta = (() => {
     const cohesion=1-.0013*(100-r.sync)-.00072*(100-mean(r.morale));
     const speed=base*(1-.185*mean(fatigue))*cohesion+boost+zonePower+superPower
       -(saving?.19:0)+(long?.13:0)+(r.roar>0?.43:0)+(close?.23:0)-easing*.55;
-    const pace=leg?leg.effort*leg.factor*(1-r.strategy.techniqueLoss)*(yosha(r)?r.strategy.yoshaSpeed:1)*(r.strategy.exhausted?.55:1):1;
+    const pace=leg?leg.pace*leg.factor*(1-r.strategy.techniqueLoss)*(yosha(r)?r.strategy.yoshaSpeed:1)*(r.strategy.exhausted?.55:1):1;
     const throughWater=(speed+(r.run>0?.25:0))*(r.trouble>0?.55:1)*(1-r.me.waveLoss)*pace;
     r.brakeLoss+=throughWater*r.trim.brake*dt;
     r.courseLoss+=throughWater*r.trim.offline*dt;
@@ -3037,7 +3047,7 @@ const Regatta = (() => {
   return {MIN, MAX, POINTS, STATS, SEATS, PITCH_MIN, PITCH_MAX, ZONE_GAP, ZONE_ENERGY,
     ZONE_DURATION, DRIVE_END, KICK_CALL, TEAMS, clamp, sum, gender, fresh, restore, register, train, crew,
     traits, pitchLimit, balance, wavePenalty, waveLoss, start, setPitch, setRudder, helmTarget, RUDDER_MAX, kick, conserve,
-    VOICES, VOICE_LIMIT, voice, yosha, yoshaLeft, effect, recovery, stroke, sorted, step, reward, clock};
+    VOICES, VOICE_LIMIT, voice, sprintSeconds, yosha, yoshaLeft, effect, recovery, stroke, sorted, step, reward, clock};
 })();
 if (typeof module === 'object' && module.exports) module.exports = Regatta;
 
@@ -3235,6 +3245,17 @@ const Season = (G=>{
     const relief=route==='mark'&&style==='normal'?
       ([2,3.6,4.1][s.weather]+(target===2?s.weather:0)+Math.min(2,(s.form[key]-s.form[cover])*.25))*
       G.clamp((110-s.form[key])/10,0,1):0;
+    // A steady crew can sustain a fast start in wind. Two strong starters
+    // need at least one more steady seat. A lone in-form rower can instead
+    // lead the second half. Keep stamina and the shared boost estimate separate.
+    const up=rowers.filter(p=>p.state==='好調').length;
+    const down=rowers.filter(p=>p.state==='不調').length;
+    let opening=0;
+    if(route==='front'&&style==='push'){
+      if(!up&&!down)opening=.16+.02*s.weather;
+      else if(up>=2&&down<2)opening=.09;
+    }
+    const closing=route==='chase'&&style==='long'&&up===1&&rowers[key].state==='好調'?.03:0;
     const legs=course.skills.map((skill,i)=>{
       const pressure=course.pressure[i];
       const helper=best(indices.filter(n=>n!==cover&&n!==key),n=>rowers[n].stats[skill]);
@@ -3251,7 +3272,7 @@ const Season = (G=>{
       // A harder leg costs more for the whole boat. Only the lead takes over the covered share.
       const effort=.73+.31*pressure;
       const cost=indices.map(n=>method.cost*effort**2*(1+(n===key?coverLoad:n===cover?-coverLoad:0)));
-      const leg={end:(i+1)*250,demands,effort,cost,check:checkpointsForPlan[i]};
+      const leg={end:(i+1)*250,demands,effort,pace:effort*(1+(i<2?opening:closing)),cost,check:checkpointsForPlan[i]};
       leg.factor=fit(rowers,leg);
       return leg;
     });
@@ -3280,7 +3301,7 @@ const Season = (G=>{
   }
   function recommend(s){
     const seats=today(s);
-    return best(candidates(s),p=>(1-techniqueLoss(seats,p))*G.sum(p.legs.map(l=>l.factor*l.effort)));
+    return best(candidates(s),p=>(1-techniqueLoss(seats,p))*G.sum(p.legs.map(l=>l.factor*l.pace)));
   }
 
   // Shared by the starting agreement and an in-race change of stroke style.
@@ -3390,7 +3411,7 @@ const Season = (G=>{
     const force=r.kicks+Number(r.superAt!==null);
     m.awake=m.leg>=2&&m.twoDown&&plan.style==='long'&&plan.route==='chase'&&
       2*m.praise>r.voicesUsed+force&&force<=1;
-    m.yoshaSpeed=m.normalSpeed*(m.awake?1.012:1);
+    m.yoshaSpeed=m.normalSpeed*(m.awake?1.05:1);
     G.effect(r,'yosha',m.awake?awakening.title:'チェックポイント達成！',
       m.awake?awakening.words[m.leg-2]:'よっしゃーモード　'+YOSHA_SECONDS+'秒間加速！',5);
   }
@@ -4453,7 +4474,7 @@ const Lake = (() => {
     line(pivot,lockY-1,tipX,tipY-1,1,'#7692b8');
     line(a,b,a+(pivot-a)*.21,b+(lockY-b)*.21,2,'#ecb16b');
     box(pivot-2,lockY-2,4,4,ink);box(pivot-1,lockY-2,3,2,'#fadb41');
-    const h=drive?5:2+3*(1-sin(Math.PI*u));
+    const h=pose.feathered?2:drive?5:2+3*(1-sin(Math.PI*u));
     c.save();c.translate(tipX,tipY);c.scale(dir,1);
     poly(ink,-2,-2,w,-h+1,w+1,2,w-1,4,-2,2);
     poly(red,-1,-1,w-1,-h+2,w,2,w-1,3,-1,2);
@@ -4491,7 +4512,18 @@ const Lake = (() => {
       const p=posture(x,phase),rest=posture(x,DRIVE_END);
       // Extend the legs and feather the blade, whatever the final stroke phase.
       Object.assign(rest,{handY:-15,elbowY:-14,elbow:rest.hip+12});
-      for(const key of Object.keys(rest))if(key!=='drive')p[key]+=(rest[key]-p[key])*coast.settle;
+      let settle=coast.settle;
+      if(coast.rowout){
+        // Stagger the collapse. Keep the grip on the trailing shaft and
+        // let the feathered spoon lie flat at the waterline, without a drive.
+        settle=ease((coast.celebrate-i*.065)/.72);
+        const reach=-16-i*1.6;
+        Object.assign(rest,{shoulder:rest.hip-2,reach,hand:x-12-reach/2.06,
+          handY:-12,elbow:x+6,elbowY:-10,u:1});
+        p.feathered=true;
+        p.slump=-(.87+.12*sin(i*2)+i*.04)*settle;
+      }
+      for(const key of Object.keys(rest))if(key!=='drive')p[key]+=(rest[key]-p[key])*settle;
       p.drive=false;
       return p;
     });
@@ -4512,9 +4544,9 @@ const Lake = (() => {
     const drawCrew=c=>{
       crew.cox(c,pen,kit,cos(TAU*phase));
       for(let i=0;i<4;i++) if(faces[i]!=null) {
-        const t=coast?.winner?coast.celebrate-i*.065:0;
+        const t=coast?.winner&&!coast.rowout?coast.celebrate-i*.065:0;
         const fist=ease((t-.45)/.4)*(1-ease((t-1.76)/.44));
-        const lean=ease((t-2.18)/.93)*(coast?.angle??0);
+        const lean=poses[i].slump??ease((t-2.18)/.93)*(coast?.angle??0);
         grips[i]=crew.rower(c,pen,poses[i],faces[i],kit,fist,lean,places[i],i%2===1);
       }
     };
@@ -4664,6 +4696,9 @@ const Lake = (() => {
   }
   // Seconds of screen time, independent of the race clock and speed setting.
   const STOP=4.6;
+  // The model resolves timeout before the finish. A crossing on the last
+  // permitted frame is valid even if no whole fraction of a second remains.
+  const rowoutFinish=r=>r.finished&&r.mode==='cox'&&!!r.strategy&&r.superAt!==null&&!r.strategy.exhausted;
   function finishMotion(r,b,after,order) {
     if(b.time===null)return null;
     // CPU crews can finish before the player, or be fast-forwarded by step().
@@ -4672,11 +4707,16 @@ const Lake = (() => {
     const before=max(0,(r.me.time??r.t)-b.time);
     const age=before+after-delay;
     const p=clamp((after-delay)/(STOP-delay),0,1);
+    if(b===r.me&&rowoutFinish(r)){
+      // Keep forward momentum through the right edge. Only screen coordinates
+      // advance: race distance, clock, photo and standings stay at the line.
+      return {rowout:true,delay:0,progress:p*(1.4-.4*p),speed:1-4*p/7,
+        winner:order[0]===b,celebrate:after};
+    }
     const lead=.4*(1-Math.exp(-before/3));
     const speed=(1-lead)*(1-p);
     const progress=(1-speed*(1-p))*(1-order.indexOf(b)*.085);
     return {delay,progress,speed,settle:ease(age/.52),winner:order[0]===b,celebrate:after,
-      // Reserve a larger rotation for a future exhausted finish.
       angle:.94};
   }
   function lanePlates(c,coxes,boats,front) {
@@ -5304,7 +5344,8 @@ function createCourse() {
         const {shift,heave}=reduced?level:strokeMotion(b,len,ratio,boost||z,own&&r.mode!=='cox');
         const centre=y+heave,sink=heave/unit;
         const crossing=motion?.delay?min(1,after/motion.delay):0;
-        const bow=leadX+(values[index]-maxD)*ratio*(1-crossing)+(coast?runout*coast.progress:0);
+        const glideDistance=coast?.rowout?w-goalX+len+42*unit:runout;
+        const bow=leadX+(values[index]-maxD)*ratio*(1-crossing)+(coast?glideDistance*coast.progress:0);
         const x=bow-len+shift;
         const phase=motion?.delay?(r.photoPhase[index]+min(after,motion.delay)*b.pitch/60)%1:b.phase;
         const advance=(bow-leadX-(values[index]-maxD)*ratio)*13.5/len;
@@ -5401,7 +5442,7 @@ function createCourse() {
     }
     return {draw, invalidate};
   }
-  return {create,STOP};
+  return {create,STOP,rowoutFinish};
 })();
 
 'use strict';
@@ -5670,8 +5711,8 @@ function voiceDeck(){
   const descriptions=options.slice();
   if(race.strategy){
     if(race.boats.some(b=>b.mystery))descriptions[6]=['粘る','ミステリ大を追って3本・接戦で加速','ミステリ大を追って3本',options[6][3]+Season.followHint];
-    descriptions[3]=['特別な号令','よっしゃー中・12秒でゴールへ','12秒でゴールへ',
-      'よっしゃーモード中に1回。体力−9、メンタル＋10。ローアウト寸前モードで12秒間全力加速。届かなければローアウトし、ゴールまで減速する。'];
+    descriptions[3]=['特別な号令','よっしゃー中・制限内にゴールへ','制限内にゴールへ',
+      'よっしゃーモード中に1回。体力−9、メンタル＋10。ローアウト寸前モードで全力加速。制限時間は発動時の残距離で決まる。届かなければローアウトし、ゴールまで減速する。'];
     descriptions[8]=options[8].map(s=>s.replace('通常5回の枠を使わず、',''));
   }
   const tile=i=>{
@@ -5682,7 +5723,7 @@ function voiceDeck(){
     </div>`;
     return `<button data-voice="${i}" title="${detail}" aria-label="${label}　${G.VOICES[i]}　${tip}">
       <span><b>${race.strategy&&i===3?'蹴り破れ！':label}</b><b class="mini">${race.strategy&&i===3?'蹴り破れ':compactNames[i]}</b><strong>${G.VOICES[i]}</strong><em id="effect${i}"></em></span>
-      <small>${tip}</small><small class="brief">${short}</small><small class="mini">${race.strategy&&i===3?'12秒でゴールへ':compactTips[i]}</small></button>`;
+      <small>${tip}</small><small class="brief">${short}</small><small class="mini">${race.strategy&&i===3?'制限内にゴールへ':compactTips[i]}</small></button>`;
   };
   return `<section id="voiceTray" aria-label="ピッチと声かけ">
     <div class="voice-bar">
@@ -5750,7 +5791,7 @@ function updateVoiceTray(r) {
     const locked=r.strategy&&!G.yosha(r)&&r.superAt===null;
     const disabled=i===3?r.superAt!==null||locked:!left;
     const remaining=Math.ceil(timers[i]);
-    setText('#effect'+i,remaining?remaining+(i===7?'本':'秒'):i===3?locked?'達成待ち':disabled?'使用済':r.strategy?'★ 1回':'★ 別枠1回':disabled?'':hints[i]);
+    setText('#effect'+i,remaining?remaining+(i===7?'本':'秒'):i===3?locked?'達成待ち':disabled?'使用済':r.strategy?G.sprintSeconds(r)+'秒':'★ 別枠1回':disabled?'':hints[i]);
     btn.classList.toggle('costly',!disabled&&((i===4&&warn)||(i===3&&r.energy.some(e=>e>0&&e<=9))));
     btn.classList.toggle('in-effect',remaining>0);
     const unavailable=disabled||countdown>0||r.finished;
@@ -5795,7 +5836,7 @@ function positionCalls(coxes){
       const drift=driftCall(r,node);
       if(!msg&&drift)msg=drift;
     }
-    if(self&&r.finished&&finishElapsed>=2.75)msg={words:'ありがとう'};
+    if(self&&r.finished&&!Lake.rowoutFinish(r)&&finishElapsed>=2.75)msg={words:'ありがとう'};
     if(node.hidden===!!msg)node.hidden=!msg;
     if(!msg){
       $('.l'+b.lane).classList.remove('speaking');
@@ -6772,7 +6813,7 @@ function showHelp() {
       <p>希望を聞く人数は自由です。展開と漕法はセットです。展開を選ぶと聞いた選手の「反映／未反映」が変わります。カバーは候補ごとに決まっています。希望が未反映の選手には仲間と声をかけ、抑えて漕ぐことに反対が出たら説得の言葉を選びます。未確認の希望は発艇を妨げません。</p>
       <p>一時停止で作戦を再確認できます。</p>
       <p>展開が崩れそうになると、画面上部に実況と作戦の提案が出ます。実況か「相談」（Cキー）を押すと時計が止まります。4人の声を聞き、今のまま漕ぐか、声をかけて作戦を変えるか決めましょう。相談できるのは15〜150m、250〜400m、500〜650m。各区間で変更は1回です。</p>
-      <p>250・500・750m通過で「よっしゃーモード」がレース内の10秒間発動。発動中に再通過すると残り10秒に戻ります。この間に「ストレッチャー蹴り破れ！」を使うとローアウト寸前モードに入り、12秒でゴールに届かなければローアウトして減速します。</p>
+      <p>250・500・750m通過で「よっしゃーモード」がレース内の10秒間発動。発動中に再通過すると残り10秒に戻ります。この間に「ストレッチャー蹴り破れ！」を使うとローアウト寸前モードに入り、発動時の残距離で決まる制限時間内にゴールに届かなければローアウトして減速します。</p>
       <p>「いきなりレース」は自由編成で全員平時。作戦ありのレースとは別に記録します。</p>
       <h3>コックスとオアズマン</h3>
       <p>コックスでは舵手としてピッチと足蹴りを指示します。オアズマンでは整調（コックスの隣の漕手）になり、スクワットかタップで漕ぎます。記録は操作方法ごとに残ります。</p>
