@@ -1090,6 +1090,13 @@ dialog.result {padding:20px 22px}
   #countdown:not(.finished) {top:17%}
 }
 
+@media (max-height:480px) and (min-width:480px) {
+  dialog.resetStory {width:min(620px,95vw);max-height:96svh;padding:12px 16px}
+  .resetStory .dialog-head {margin-bottom:6px}
+  .resetStory p {margin:4px 0;line-height:1.4}
+  dialog.resetStory .full {margin-top:6px;height:39px}
+}
+
 body[data-screen=title] :is(.top,#stage,#panel),
 body:not([data-screen=title]) #titleScreen {display:none}
 .brand:disabled {opacity:1}
@@ -1154,11 +1161,11 @@ body:not([data-screen=title]) #titleScreen {display:none}
   clip-path:polygon(0 42%,100% 0,98% 100%,0 67%)
 }
 .title-kana:after {transform:scaleX(-1);margin-left:-.47em}
-#entries {display:grid;gap:.76em;width:92%;margin-left:3%}
+#entries {display:grid;grid-template-columns:2fr 3fr;gap:.55em;width:92%;margin-left:3%}
 #entries button {
   --edge:#c57408;--ink:#071e44;--gloss:#fff6a9;--stripe:#ff9f0a80;
   position:relative;display:block;transform:skewX(-10deg);
-  height:3.65em;background:linear-gradient(165deg,#ffed70,#ffc127);color:var(--ink);
+  height:3.1em;background:linear-gradient(165deg,#ffed70,#ffc127);color:var(--ink);
   border:.09em solid var(--gloss);border-radius:.42em;
   box-shadow:inset .22em 0 var(--stripe),0 .19em var(--edge),0 .3em .13em #00112fc2,0 .35em 1em #01183580
 }
@@ -1166,9 +1173,9 @@ body:not([data-screen=title]) #titleScreen {display:none}
   --gloss:white;--edge:#4795c8;--stripe:#6ecaff70;
   background:linear-gradient(170deg,white,#d7f3ff)
 }
-#entries button[data-act=options] {
+#entries button[data-act] {
   --edge:#051935;--gloss:#a3d5ff;--ink:white;--stripe:#77c4ff3b;
-  background:linear-gradient(160deg,#123c72fa,#09244ce8);height:2.55em
+  background:linear-gradient(160deg,#123c72fa,#09244ce8);height:2.3em
 }
 #entries button:before {
   content:"";position:absolute;right:0;top:0;width:20%;height:100%;
@@ -1177,11 +1184,9 @@ body:not([data-screen=title]) #titleScreen {display:none}
 #entries button>span {display:flex;align-items:center;margin:0 .29em;padding:0 .59em;gap:.83em;transform:skewX(10deg)}
 #entries .icon:first-child {width:1.72em;height:1.72em}
 #entries .icon:last-child {margin-left:auto;width:1.1em;height:1.1em}
-#entries [data-act=options] .icon:first-child {height:1.26em}
 .entry-label {text-align:left;display:grid;line-height:1.34;gap:.13em;letter-spacing:.035em}
 .entry-label b {font-size:1.08em;font-weight:900}
 .entry-label small {font-size:.635em;letter-spacing:.03em;color:#173763}
-#entries [data-act=options] b {font-size:.87em}
 @media (min-aspect-ratio:11/10) and (min-height:501px) {
   #entries {font-size:.93em;width:78%;margin-left:1%}
 }
@@ -1229,16 +1234,17 @@ body:not([data-screen=title]) #titleScreen {display:none}
   /* Frame the four blades between the logo and controls. */
   #titleScreen {--span:min(88vw,46svh,520px)}
   #titleScreen:not(.view-art) .title-art {
-    top:calc(44% - var(--art-height) * .5);
+    top:calc(40% - var(--art-height) * .5);
     mask-image:linear-gradient(transparent,#000 6%,#000 97%,transparent)
   }
   #titleScreen:after {
     background:linear-gradient(175deg,#003d83c9,#0067a889 16%,transparent 34%,transparent 57%,#0275bd4f 76%,#035596a6)
   }
-  .title-stack {top:max(6%,env(safe-area-inset-top));bottom:max(6%,env(safe-area-inset-bottom))}
-  #entries button {height:min(4.23em,8.75svh)}
-  #entries [data-act=options] {height:min(3.05em,6.65svh)}
-  #titleScreen:not(.view-art) #artToggle {top:calc(44% - var(--art-height) * .5 + 12px)}
+  .title-stack {top:max(4%,env(safe-area-inset-top));bottom:max(3.5%,env(safe-area-inset-bottom))}
+  #entries {font-size:min(17px,2.46svh);gap:1.15svh}
+  #entries button {height:min(3.6em,6.9svh)}
+  #entries button[data-act] {height:min(2.8em,5.7svh)}
+  #titleScreen:not(.view-art) #artToggle {top:calc(40% - var(--art-height) * .5 + 12px)}
 }
 @media (aspect-ratio > 11/10) and (max-height:500px) {
   #titleScreen {--span:min(35vw,68svh)}
@@ -1247,8 +1253,7 @@ body:not([data-screen=title]) #titleScreen {display:none}
   #entries {gap:.54em;width:94%}
   .entry-label small {font-size:.78em}
   .entry-label b {font-size:1.19em}
-  #entries [data-act=options] {height:2.77em}
-  #entries [data-act=options] b {font-size:1.04em}
+  #entries button[data-act] {height:2.55em}
 }
 .options fieldset {padding:0;margin:0 0 18px;border:0;min-width:0}
 .options legend {font-size:14px;font-weight:700;margin-bottom:8px}
@@ -1280,6 +1285,12 @@ body:not([data-screen=title]) #titleScreen {display:none}
   .options .pair {margin-top:6px}
   .options .pair button {height:34px;min-height:34px}
 }
+
+#entries :is([data-entry],[data-act=replay]) {grid-column:1/-1}
+#entries button[data-act]>span {gap:.4em;padding:0 .35em;justify-content:center}
+#entries button[data-act] .icon:first-child {width:1.18em;height:1.18em}
+#entries button[data-act] .icon:last-child {display:none}
+#entries button[data-act] b {font-size:.91em;white-space:nowrap}
 
 /* Cox view. The helm, lane camera and crew stay in place between commands. */
 body.helming {
@@ -1580,7 +1591,7 @@ body.helming {
   #reply {font-size:10px;padding:1px 4px}
 }
 
-/* Four title choices. Leave the complete shell clear in both orientations. */
+/* Title choices. Leave the complete shell clear in both orientations. */
 #entries button[data-entry=cox] {
   --gloss:#d6faff;--edge:#288bb9;--stripe:#46c9f358;
   background:linear-gradient(155deg,#fff,#d7f6ff);color:#08214b
@@ -1589,14 +1600,6 @@ body.helming {
 #entries [data-entry=oar] small {color:#ebfaff}
 @media(max-aspect-ratio:11/10) and (aspect-ratio > 3/5) {
   #titleScreen {--span:min(84vw,43svh,calc(86svh - 48vw),520px);--art-height:min(69vw,calc(100svh - var(--span) * 1.3))}
-}
-@media(max-aspect-ratio:3/5){
-  .title-stack {top:max(4%,env(safe-area-inset-top));bottom:max(3.5%,env(safe-area-inset-bottom))}
-  #titleScreen:not(.view-art) .title-art {top:calc(40% - var(--art-height) * .5)}
-  #titleScreen:not(.view-art) #artToggle {top:calc(40% - var(--art-height) * .5 + 12px)}
-  #entries {font-size:min(17px,2.46svh);gap:1.25svh}
-  #entries button{height:min(8.25svh,69px)}
-  #entries button[data-act=options]{height:min(6.7svh,52px)}
 }
 body[data-screen=meeting] #stage{display:none}
 body[data-screen=meeting]{background:radial-gradient(ellipse farthest-side at 75% 0%,#164b73,transparent 95%),#081b36}
@@ -2286,7 +2289,7 @@ dialog.consult {width:min(590px,95vw);padding:18px 22px;max-height:96svh;overflo
 </head>
 <body data-screen="title">
   <header class="top"><div class="wrap header-in">
-    <button type="button" class="brand" data-act="title" aria-label="REGATTA タイトルに戻る" title="タイトルに戻る">
+    <button type="button" class="brand" data-act="confirmReset" aria-label="REGATTA コックスモードの初期化を確認" title="コックスモードの初期化を確認">
       <svg viewBox="0 0 231 46" fill="none" aria-hidden="true">
         <defs>
           <linearGradient id="logo" x2="0" y2="1">
@@ -4359,12 +4362,32 @@ const Lake = (() => {
       shape(c,'M-.8 -.2 L-.7 .7 M.2 -.2 L.1 .7',null,tan,.4);
       c.restore();
     }
+    // Side view: both legs overlap. Follow the existing slide, with the
+    // ankle fixed in the shell. The hull is painted over the lower edges.
+    function legs(c,{hip,foot,knee:mid,kneeY},drop,{skin,tan,sun,build},kit){
+      // With the slide forward the shin approaches vertical. Keep the
+      // kneecap below the forearm even at maximum compression.
+      const bend=(30-(hip-foot))/14;
+      const knee=mid-5.8*bend,y=kneeY+drop+3.7*bend;
+      segment(c,knee,y,foot,drop-9,15,build);
+      shape(c,'M1 -1 Q-3 -2.6 -7 -1.6 L-15 -1 L-15 1 Q-10 1 -6 2 Q0 3 1 -1Z',tan,edge,.8);
+      shape(c,'M0 -1 Q-3 -2 -7 -1 L-12 0 L-5 .3Z',skin);
+      c.restore();
+      segment(c,hip,drop-11,knee,y,15,build);
+      shape(c,'M-6 -3 L-15 -2.4 Q-18 -2 -17 1 Q-16 2.6 -13 2.5 L-6 3Z',skin,edge,.8);
+      shape(c,'M-16 1 Q-14 1.3 -9 -.5 L-7 2.4 L-13 2.1Z',tan);
+      shape(c,'M-16 -1 Q-15 -2.5 -11 -1.5 L-15 -.6Z',sun);
+      shape(c,'M3 -3 Q-2 -4.7 -10 -3 L-9 3 Q-3 4 3 3Z',seam,edge,.9);
+      shape(c,'M2 -2.7 L-9 -2.5 L-8 -.6Z',palettes[kit][0]);
+      c.restore();
+    }
     function rower(c,pen,p,f,kit,fist,lean,seat,near){
       const {hip:h,shoulder:s,hand:a,handY:b,elbow:e,elbowY:v}=p;
       const athlete=athletes[f];
       // The gunwale occludes the lower body. Lower the shoulder and hip
       // together, keeping the hands on the original oar trajectory.
       const drop=4;
+      legs(c,p,drop,athlete,kit);
       // Same pivot, joint paths and release as the original stroke. The
       // far arm stays on the handle while the near arm lifts after the line.
       const sx=h+(s-h)*cos(lean)+13*sin(lean),sy=drop-11+(s-h)*sin(lean)-13*cos(lean);
@@ -5858,6 +5881,8 @@ $('#entries').innerHTML=[
   ['data-entry="meeting"','megaphone','コックスモード','作戦を組む自由レース'],
   ['data-entry="cox"','race','いきなりレース','自由に編成してレースへ'],
   ['data-entry="oar"','row','オアズマンモード','スクワットやタップで漕ぐ'],
+  ['data-act="replay"','team','大会の導入を見直す',''],
+  ['data-act="update"','shuffle','更新',''],
   ['data-act="options"','gear','オプション','']
 ].map(([action,symbol,label,caption])=>
   `<button ${action}><span>${icon(symbol)}<span class="entry-label"><b>${label}</b>${caption?`<small>${caption}</small>`:''}</span>${icon('arrows')}</span></button>`
@@ -5993,6 +6018,15 @@ const portraits=(()=>{
 })();
 
 // Only opening the strategy mode creates a day. No draw or save on a quick start.
+let titleAction=null;
+function openTitleMeeting(action){
+  titleAction=action;
+  // Keep the replay independent of both save migration and the next random draw.
+  season=action==='replay'?Season.fresh(undefined,()=>.5):
+    Season.restore(structuredClone(data.strategy),data.season);
+  portraits.prepare();
+  go('meeting');
+}
 let season,seasonBase,field,speaker=0;
 function loadDay(){
   season=data.strategy=Season.restore(data.strategy,data.season);
@@ -6025,21 +6059,21 @@ function dayHeader(title){
       <strong>${w.name}</strong><span>全艇の技術力 ${w.percent}%</span></div>
     </header>`;
 }
-function dayAction(){
-  return `<div class="mc-next"><button data-meet="next-day">更新 ${icon('arrows')}</button>
+function dayAction(label='更新'){
+  return `<div class="mc-next"><button data-meet="next-day">${label} ${icon('arrows')}</button>
     <p>日を進め、天候と4人の調子を表示します。前の日には戻れません。</p></div>`;
 }
-function conditions(){
+function conditions(showForm=season.showForm){
   const crew=Season.today(season),w=Season.weather[season.weather];
   return `<section class="mc-conditions" aria-label="今日の条件">
-    ${season.showForm?`<ol class="mc-draw" aria-label="更新した4人の調子" aria-live="polite">
+    ${showForm?`<ol class="mc-draw" aria-label="更新した4人の調子" aria-live="polite">
       ${crew.map((m,i)=>`<li data-seat="${i}">
         <div class="mc-headshot"></div><div><small>${m.position}</small><strong>${m.short}</strong>
         ${formLabel({...m,label:m.state})}</div>
       </li>`).join('')}
     </ol>`:''}
     <div class="mc-row">
-      ${season.showForm?'<h2>集合前</h2>':`<h2>今日の条件</h2><strong aria-live="polite">${w.name}</strong>`}
+      ${showForm&&!season.locked?'<h2>集合前</h2>':`<h2>今日の条件</h2><strong aria-live="polite">${w.name}</strong>`}
       ${season.locked?'<b>確定済み</b>':`<button class="outline" data-meet="redraw">${icon('shuffle')}引き直す</button>`}
     </div>
     ${season.locked?'<p>天候と4人の調子は今日一日変わりません。</p>':`
@@ -6078,6 +6112,12 @@ function meetingScreen(){
   clearDialogue();
   if(!season)loadDay();
   panel.className='wrap meeting';
+  if(titleAction==='update'){
+    panel.innerHTML=dayHeader('今日の天候と調子')+conditions(true)+
+      (season.locked?dayAction('翌日に更新'):'<div class="mc-actions"><p>引き直すか、条件を選んで適用すると保存されます。</p><button class="primary" data-meet="continue">コックスモードへ '+icon('arrows')+'</button></div>');
+    portraits.showTeam($('.mc-draw'),Season.today(season));
+    return;
+  }
   if(season.arrival<9||season.prologue)return dialogueScreen();
   if(season.arrival===9){
     season.showForm=true;
@@ -6221,7 +6261,7 @@ function dialogueScreen(){
     negotiating?(pact.persuade&&pos<3?(line.kind==='objection'?'説得の切り口を選ぶ':'抑えて長く漕ぐ理由'):nameOf(line.to)+'の希望を相談'):
     asking?['observation','thanks'].includes(line.kind)?'アップでの気づき':nameOf(m.asking)+'に聞く':'今日の提案';
   const choosing=line.kind==='objection';
-  const advance=arrival?(last?'今日の調子へ':'次へ'):preface?'集合へ':last?(intro?'アップの報告へ':negotiating?'作戦決定':'誰に聞く？'):
+  const advance=arrival?(last?(titleAction==='replay'?'タイトルへ':'今日の調子へ'):'次へ'):preface?'集合へ':last?(intro?'アップの報告へ':negotiating?'作戦決定':'誰に聞く？'):
     line.kind==='reply'?'次の選手へ':'次へ';
   const back=pos?'前へ':preface||intro?'対戦校・配分へ':negotiating?'作戦に戻る':asking?'選手選択へ':'報告へ';
   scene(`<section id="mc-exchange" class="mc-bubble ${speaker?'player':arrival||preface||intro?'narration':'cox'}" data-seat="${line.seat??''}">
@@ -6277,6 +6317,7 @@ function turnPage(forward){
   if(forward&&dialogue.reveal)return dialogue.reveal();
   if(forward&&dialogue.choosing)return;
   if(season.arrival<9){
+    if(titleAction==='replay'&&forward&&dialogue.last)return go('title');
     if(forward&&Briefing.script.arrival[season.arrival]?.kind==="story")panel.dataset.entering="yes";
     season.arrival=Math.max(0,season.arrival+(forward?1:-1));
     return refreshMeeting();
@@ -6472,7 +6513,8 @@ function updatePlan(plan){
     `<button data-meet="discuss" class="primary">${persuade?'抑える理由を話す':nameOf(lines[0].to)+'に声をかける'} ${icon('arrows')}</button>`);
 }
 function refreshMeeting(){
-  meetingScreen();save();
+  meetingScreen();
+  if(titleAction!=='replay')save();
   window.scrollTo(0,0);
   const heading=panel.querySelector('h1');
   heading.tabIndex=-1;
@@ -6481,10 +6523,19 @@ function refreshMeeting(){
 function meetingAction(d){
   if(d.meet==='next-day'&&(screen==='meeting'||race?.strategy&&race.finished)){
     Season.nextDay(season);
+    if(titleAction==='update'){
+      data.strategy=season;
+      return refreshMeeting();
+    }
     loadDay();go('meeting');return;
   }
   if(screen!=='meeting')return;
   const i=Number(d.n),a=d.meet,m=season.meeting;
+  if(a==='continue'){
+    data.strategy=season;
+    titleAction=null;
+    loadDay();go('meeting');return;
+  }
   if(a==='founder'||a==='advice')return showFounder(a==='advice');
   if(a==='conditions'||a==='setup'){
     season.showForm=a==='conditions';season.arrival=season.showForm?9:10;
@@ -6499,6 +6550,12 @@ function meetingAction(d){
     const changed=a==='redraw'?Season.changeDay(season):
       Season.changeDay(season,all('[data-form-seat]').map(el=>el.value),+$('#mc-weather').value);
     if(!changed)return;
+    if(titleAction==='update'){
+      data.strategy=season;
+      refreshMeeting();
+      $('[data-meet=redraw]').focus({preventScroll:true});
+      return;
+    }
     $('.mc-intro').outerHTML=setupHeader();
     $('.mc-conditions').outerHTML=conditions();
     if(season.showForm){
@@ -6708,7 +6765,7 @@ function showHelp() {
       <p>4レーンの赤い艇があなたのチームです。相手より先にゴールしましょう。</p>
       <h3>コックスモード　作戦を組む自由レース</h3>
       <p>憂優大の4人で1,000mに挑みます。初日は大会の紹介と今日の調子を確認し、対戦校を1〜3校選択。基礎配分は1人300点、各40〜99点で調整できます。</p>
-      <p>調子は一人ずつ抽選します。全員が好調の日も、全員が不調の日もあります。天候は全艇の技術力に影響します。晴天・無風は100％、小風は95％、大風は90％。「更新」で日が進み、天候と4人の顔と調子が出ます。前の日には戻れません。</p>
+      <p>調子は一人ずつ抽選します。全員が好調の日も、全員が不調の日もあります。天候は全艇の技術力に影響します。晴天・無風は100％、小風は95％、大風は90％。集合後の「更新」で日が進み、天候と4人の顔と調子が出ます。前の日には戻れません。</p>
       <p>ミーティングでは4人のエルゴを平時と比べます。4人で調子を共有したら、聞きたい選手を選んで希望や仲間の様子を聞けます。順番は自由で、何度でも聞き直せます。</p>
       <p>集合前は日付を進めずに、条件を引き直したり指定したりできます。「今日の作戦を組む」で会議室に向かい、「集合へ」でその日の条件が確定します。</p>
       <p>セリフが出ている途中で画面を押すと全文を表示し、もう一度押すと次に進みます。▲か右クリックで前へ、▼で次へ。選手を選ぶときは名前を押してください。</p>
@@ -6763,10 +6820,6 @@ function showHelp() {
     <button class="primary full" data-act="close">${screen==='race'?'一時停止に戻る':screen==='title'?'オプションに戻る':'閉じる'}</button>`);
 }
 function header() {
-  const brand=$('.brand');
-  brand.disabled=screen==='race';
-  brand.title=brand.disabled?'REGATTA':'タイトルに戻る';
-  brand.setAttribute('aria-label',brand.title);
   if(screen==='meeting'){
     menu.innerHTML=`<button data-act="title">${icon('back')}タイトル</button><button class="help" data-act="help" aria-label="遊び方">${icon('help')}<span>遊び方</span></button>`;
     return;
@@ -6788,6 +6841,7 @@ function go(page) {
   document.body.dataset.screen=page;
   mountHelm(page==='race'&&!oars);
   if(page==='title'){
+    titleAction=null;season=null;
     menu.replaceChildren();hud.replaceChildren();panel.replaceChildren();
     $('#toast').classList.remove('visible');
     window.scrollTo(0,0);
@@ -7553,7 +7607,33 @@ function results(place,record,points) {
     </div>`}`,false);
   if(race.strategy)$('#modal .mc-finish img').src=place===1?illustrations.win:illustrations.loss;
 }
+function confirmReset(){
+  if(screen==='race')paused=true;
+  openModal('resetStory','コックスモードの初期化',`<p>コックスモードの全記録を消して、タイトルに戻りますか？</p>
+    <p>日数・進行・今日の条件・基礎配分・対戦校・自己ベストは元に戻せません。自由編成の登録・育成データは残ります。</p>
+    <button class="outline full" data-act="close">キャンセル</button>
+    <button class="outline full" data-act="title">消さずにタイトルへ</button>
+    <button class="danger full" data-act="resetStory">全記録を消してタイトルへ</button>`);
+}
+function resetStory(){
+  if(modalKind!=='resetStory')return;
+  // Legacy season records can seed a new strategy on the next entry.
+  const {strategy,season:legacy,...keep}=data;
+  if(strategy!==undefined||legacy!==undefined){
+    try{localStorage.setItem(storageKey,JSON.stringify(keep));}
+    catch{
+      $('#modal p').textContent='保存できないため、初期化しませんでした。';
+      return;
+    }
+    data=keep;
+    saved=true;
+  }
+  seasonBase=field=undefined;
+  speaker=0;
+  go('title');
+}
 function dismiss() {
+  if(modalKind==='resetStory'&&screen==='race')paused=false;
   if(modalKind==='consult')leaveConsult();
   else if(modalKind==='suspend')resume();
   else if(modalKind==='guide'&&race)pause();
@@ -7606,6 +7686,10 @@ document.addEventListener('click',e=>{
     case 'delete':remove(n);break;
   }
   switch(d.act) {
+    case 'replay':
+    case 'update':openTitleMeeting(d.act);break;
+    case 'confirmReset':confirmReset();break;
+    case 'resetStory':resetStory();break;
     case 'title':go('title');break;
     case 'options':showOptions();break;
     case 'water':
